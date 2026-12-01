@@ -23,7 +23,7 @@ The backend uses a modular EAR architecture with Enterprise JavaBeans (EJB) for 
 
 ## ✨ Key Features
 
-- **🔐 Advanced Security:** JWT authentication, role-access annotations, and login throttling.
+- **🔐 Advanced Security:** JWT authentication, `SameSite=Strict` cookie hardening, and login throttling.
 - **🏙️ City Operations:** Hierarchical zone management, power shutdown workflows, and streetlight mapping.
 - **📊 Energy & Sensors:** Energy meter processing, stream-layer audits, and automated sensor polling.
 - **📝 Complaint Management:** Full lifecycle submission, assignment, escalation, and timeout processing.
@@ -34,7 +34,7 @@ The backend uses a modular EAR architecture with Enterprise JavaBeans (EJB) for 
 
 - **Modular Architecture:** Multi-module Maven EAR deployment (EJB, WAR, EAR) ensuring strict separation of concerns.
 - **Asynchronous Processing:** Utilizes JMS and Message-Driven Beans for non-blocking, reliable background processing.
-- **Scheduled Tasks:** EJB Timer Services handle automated background jobs (e.g., sensor polling, policy evaluations).
+- **Scheduled Tasks:** EJB `@Schedule` timers handle automated background jobs (e.g., sensor polling, policy evaluations).
 - **Advanced Data Structures:** Hierarchical data management using the Composite pattern.
 - **Complex Rule Evaluation:** Dynamic policy enforcement using the Interpreter pattern.
 - **Transactional Integrity:** JTA transaction management for critical municipal operations.
@@ -43,11 +43,11 @@ The backend uses a modular EAR architecture with Enterprise JavaBeans (EJB) for 
 
 This project utilizes enterprise design patterns to decouple logic and improve maintainability:
 
-- **Chain of Responsibility (Complaint Escalation):** Complaints are passed through a chain of handlers (e.g., Supervisor → City Manager). If a handler cannot resolve the complaint within a timeframe, it passes the ticket up the chain.
-- **Composite (Zone Hierarchy):** The `Zone` entity uses a self-referencing tree structure, allowing operations (like power shutdowns) to cascade down to all child sub-zones.
-- **Flyweight (Streetlight Generation):** Shared intrinsic state (bulb wattage, color) is reused across thousands of streetlight instances to optimize memory.
-- **Decorator:** Used to dynamically add responsibilities (like additional logging or security checks) to core service methods without altering the original classes.
-- **Interpreter:** Utilized within the Policy Engine to parse and evaluate custom city policy rules.
+- **Chain of Responsibility (Complaint Escalation):** Complaints are passed through a chain of handlers (e.g., Staff → Supervisor → City Manager). If a handler cannot resolve the complaint within a timeframe, it passes the ticket up the chain.
+- **Composite (Zone Hierarchy):** The `ZoneComponent` entity uses a self-referencing tree structure, allowing operations (like power shutdowns) to cascade down to all child sub-zones.
+- **Flyweight (Streetlight Generation):** The `LightTypeFactory` pools shared intrinsic state (bulb wattage, color) across thousands of streetlight instances to optimize memory.
+- **Decorator (Meter Streams):** Dynamically adds responsibilities to meter stream processing (such as authentication, compression, and encryption) without altering the base stream classes.
+- **Interpreter (Policy Engine):** A custom Lexer and Parser evaluate city policy rules by interpreting expressions and operational logic.
 
 ## 🛠️ Technology Stack
 
@@ -95,7 +95,7 @@ The application follows a classic N-Tier Enterprise architecture deployed as an 
 </p>
 
 1. **Client Layer:** JSP pages (server-side rendered) and Vanilla JS making `fetch()` requests. 
-2. **API Layer (WAR):** JAX-RS endpoints exposed under `/api`, protected by JWT Filters. *Note: HTTP-only cookies are used for standard browser authentication, while Bearer tokens are supported for stateless API clients. CSRF protection is implemented for cookie-based sessions.*
+2. **API Layer (WAR):** JAX-RS endpoints exposed under `/api`, protected by JWT Filters. *Note: HTTP-only cookies with `SameSite=Strict` are used for standard browser authentication, while Bearer tokens are supported for stateless API clients.*
 3. **Business Layer (EJB):** Stateless session beans handle logic, scheduled jobs, and JMS messaging. 
 4. **Persistence Layer:** Object-relational mapping to a MySQL database using Hibernate.
 
@@ -108,7 +108,7 @@ The application follows a classic N-Tier Enterprise architecture deployed as an 
 
 Integration and unit testing is a core part of this architecture:
 - **JUnit & Mockito:** Used to test business logic, service methods, and DAO operations in isolation.
-- **Arquillian & ShrinkWrap:** Used to deploy the application to GlassFish for true integration testing, verifying backend EJB behavior and database transactions without mocking the container.
+- **Arquillian & ShrinkWrap:** Used to deploy the application to GlassFish for true integration testing (using `*IT` naming conventions), verifying backend EJB behavior and database transactions without mocking the container.
 
 ## ⚙️ Setup & Installation
 
@@ -120,7 +120,7 @@ Integration and unit testing is a core part of this architecture:
 
 ### 1. Database Setup
 1. Create a MySQL database named `smartcity360`.
-2. Execute the SQL scripts located in the `database/` folder to generate the schema and seed data.
+2. Execute the SQL scripts located in `smartcity360-parent/documentation/database/` to generate the schema and seed data.
 
 ### 2. GlassFish Configuration
 1. Start your GlassFish 7 server.
@@ -140,6 +140,8 @@ Upon first launch, an initial Admin account is seeded in the database. Check the
 
 ## 🚀 Future Enhancements
 
+- [ ] **Security:** Implement CSRF tokens for state-changing requests (current protection relies on `SameSite=Strict` cookies).
+- [ ] **Security:** Implement `@RolesAllowed` annotations for declarative role-based access control at the EJB layer.
 - [ ] Migrate the frontend from JSP to a modern framework like React or Angular.
 - [ ] Implement WebSockets for live, server-pushed dashboard updates.
 - [ ] Integrate a real-time GIS map for zone visualization.
